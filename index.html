@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wordsmith</title>
+<meta name="claude:search" content="A dark poster-wall book tracker similar in style to Letterboxd. Hover over a book to see it zoom into a pop-up, then mark it read, save it to read later or give it stars. Search, filter by genre and century, and sort.">
+<style>
+:root{--bg:#1a0809;--panel:#2b0f11;--line:#56222a;--ink:#fdeeee;--mute:#cf9a9c;--accent:#ff5a5f;--want:#ffa8a8}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Helvetica,"Helvetica Neue",Arial,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:6;background:#4a0d12;border-bottom:1px solid var(--line)}
+header .wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+.logo{font:700 28px Helvetica,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em;margin-right:auto}
+.logo span{color:var(--accent)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;border-radius:4px;padding:6px 10px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:700}
+nav button[aria-pressed=true]{color:var(--ink);background:var(--panel)}
+</style>
+<header><div class="wrap">
+  <div class="logo">Word<span>smith</span></div>
+  <nav id="tabs">
+    <button data-v="all" aria-pressed="true">Books</button>
+    <button data-v="read" aria-pressed="false">Read</button>
+    <button data-v="want" aria-pressed="false">To read</button>
+  </nav>
+</div></header>
+
+<style>
+.intro{padding-top:26px}
+h1{font:400 clamp(22px,4vw,32px) Helvetica,"Helvetica Neue",Arial,sans-serif;margin:0 0 4px}
+.filters{position:sticky;top:var(--top,60px);z-index:5;background:var(--bg);display:flex;gap:8px;flex-wrap:wrap;padding:12px 0;margin-top:16px;border-block:1px solid var(--line)}
+.filters input,.filters select{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:7px 10px}
+.filters input{flex:1;min-width:200px}
+</style>
+<main class="wrap">
+  <section class="intro">
+    <h1>Track the books you've read. Save the ones you want.</h1>
+  </section>
+  <div class="filters" id="filters">
+    <input id="q" type="search" placeholder="Search title or author" aria-label="Search title or author">
+    <select id="genre" aria-label="Genre"><option value="">All genres</option></select>
+    <select id="era" aria-label="Era">
+      <option value="">Any era</option><option value="-9999,1699">Before 1700</option><option value="1700,1799">1700s</option><option value="1800,1899">1800s</option><option value="1900,1949">1900–1949</option><option value="1950,1999">1950–1999</option><option value="2000,9999">2000 onwards</option>
+    </select>
+    <select id="sort" aria-label="Sort">
+      <option value="fame">Famous first</option><option value="title">Title A–Z</option><option value="author">Author A–Z</option><option value="rated">Highest rated</option><option value="old">Oldest first</option><option value="new">Newest first</option><option value="mine">Your rating</option>
+    </select>
+  </div>
+
+<style>
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;padding-bottom:24px}
+.book{border:0;padding:0;background:none;text-align:left;border-radius:4px;content-visibility:auto;contain-intrinsic-size:auto 210px}
+.cover{container-type:inline-size;aspect-ratio:2/3;width:100%;border-radius:4px;display:flex;flex-direction:column;justify-content:space-between;padding:9% 9% 9% 13%;overflow:hidden;background:hsl(var(--h) 60% var(--lt));color:#fbf5e8;box-shadow:inset 6px 0 0 #0003,inset 7px 0 0 #fff2,inset 0 0 0 1px #fff2;font-family:Helvetica,"Helvetica Neue",Arial,sans-serif;position:relative}
+.cover b{font-size:12cqw;line-height:1.18;overflow-wrap:anywhere;position:relative}
+.cover i{font-size:8.5cqw;opacity:.85;position:relative}
+.cover svg{display:block;width:100%;flex:0 1 auto;min-height:0;position:relative}
+.cover .g{fill:hsl(var(--h) 90% 72%)}
+.cover .w{fill:#fbf5e8}
+.cover .d{fill:#0006}
+.cover .l{fill:none;stroke:#fbf5e8;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.s3{background:linear-gradient(160deg,hsl(var(--h) 65% 38%),hsl(var(--h) 70% 14%))}
+.marks{display:flex;gap:6px;justify-content:center;height:18px;font-size:12px}
+.marks .r{color:var(--mute)}.marks .w{color:var(--want)}.marks .s{color:var(--accent)}
+.cover{transition:transform .5s cubic-bezier(.22,.61,.36,1),box-shadow .5s ease}
+.book:hover .cover{box-shadow:0 0 0 2px var(--accent),0 10px 24px #0008;transform:translateY(-4px)}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;opacity:0;transition:opacity .7s ease}
+.cover img.ok{opacity:1}
+.name,.by{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}
+.name{margin-top:6px;font-weight:600}.by{color:var(--mute)}
+#more{display:block;margin:0 auto 24px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 18px}
+#more[hidden]{display:none}
+footer{color:var(--mute);font-size:12px;padding-bottom:40px}footer a{color:inherit}
+.empty{grid-column:1/-1;color:var(--mute);padding:40px 0;text-align:center}
+</style>
+  <div id="grid"><p class="empty">Loading books…</p></div>
+  <button id="more" hidden>Show more books</button>
+  <footer>Book data: <a href="https://github.com/zygmuntz/goodbooks-10k">goodbooks-10k</a> by Zygmunt Zając, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, combined with a hand-picked list and regrouped by genre. More books and covers from the <a href="https://github.com/scostap/goodreads_bbe_dataset">Best Books Ever dataset</a>. Summaries from Wikipedia and Open Library.</footer>
+</main>
+
+<style>
+#pop{position:fixed;z-index:10;width:280px;max-height:calc(100vh - 16px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 24px 60px #000c;opacity:0;transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--s,.5));visibility:hidden;pointer-events:none;transition:transform .8s cubic-bezier(.45,0,.25,1),opacity .45s ease .35s,visibility 0s .8s}
+#pop.on{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .5s ease,transform .65s cubic-bezier(.22,.61,.36,1),visibility 0s}
+#pop.reset{transition:none}
+#pop .cover{width:min(190px,28vh);min-width:130px;margin:0 auto}
+#pop h2{font:700 17px Helvetica,"Helvetica Neue",Arial,sans-serif;margin:10px 0 2px}
+#pop p{margin:0;color:var(--mute);font-size:13px}
+#pop .sum{color:var(--ink);margin-top:8px}
+#pop .sum small{display:block;color:var(--mute);margin-top:2px}
+.acts{display:flex;gap:6px;margin-top:10px}
+.acts button{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 2px;font-size:12px}
+.acts [data-k=read][aria-pressed=true]{background:var(--accent);color:#1b1206}
+.acts [data-k=want][aria-pressed=true]{background:var(--want);color:#06141b}
+.stars{display:flex;justify-content:center;margin-top:6px}
+.stars button{background:none;border:0;font-size:24px;padding:0 4px;color:var(--line)}
+.stars button.on{color:var(--accent)}
+</style>
+<div id="pop" role="dialog" aria-label="Book details"></div>
+
+<script>
+let books=[];
+const $=id=>document.getElementById(id);
+let mine={},view="all";
+try{mine=JSON.parse(localStorage.getItem("wordsmith")||localStorage.getItem("marginalia"))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem("wordsmith",JSON.stringify(mine))}catch(e){}};
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const yr=y=>y===0?"Year unknown":y<0?-y+" BCE":y;
+// one original illustration for each genre (g = accent, w = cream, d = shadow, l = line)
+const art={
+"Fantasy":'<circle class="g" cx="72" cy="20" r="12"/><path class="d" d="M0 80L30 42 52 66 70 48 100 80Z"/><path class="w" d="M36 62V34h6v6h5v-6h6v6h5v-6h6v28Z"/><path class="d" d="M48 62V52q4-6 8 0v10Z"/>',
+"Science fiction":'<circle class="g" cx="50" cy="40" r="20"/><ellipse class="l" cx="50" cy="40" rx="38" ry="10" transform="rotate(-18 50 40)"/><g class="w"><circle cx="14" cy="14" r="2"/><circle cx="84" cy="66" r="2.5"/><circle cx="80" cy="12" r="1.5"/><circle cx="20" cy="68" r="1.5"/></g>',
+"Romance":'<circle class="d" cx="50" cy="40" r="34"/><path class="g" d="M50 66C18 46 24 18 40 20q8 1 10 10 2-9 10-10c16-2 22 26-10 46Z"/><path class="l" d="M14 62q20 16 36 4t36 0"/>',
+"Crime & thriller":'<path class="d" d="M0 80V44h14V30h16v24h14V38h18v18h14V26h16v22h8v32Z"/><circle class="l" cx="46" cy="32" r="19"/><path class="l" d="M60 46l18 18"/><circle class="g" cx="46" cy="32" r="12"/>',
+"Horror":'<circle class="g" cx="50" cy="28" r="22"/><path class="d" d="M0 80q50-30 100 0Z"/><path class="d" d="M28 72V44l22-18 22 18v28Z"/><path class="w" d="M42 48h6v8h-6zM54 48h6v8h-6z"/><path class="l" d="M10 24q6-7 11 0 5-7 11 0"/>',
+"Children's":'<circle class="g" cx="76" cy="20" r="11"/><ellipse class="w" cx="36" cy="28" rx="17" ry="21"/><path class="l" d="M36 49q-10 10 2 16t-4 15"/><path class="d" d="M0 80q30-24 55-8t45-8v16Z"/>',
+"Young adult":'<path class="g" d="M58 6L30 44h17l-7 30 32-42H54Z"/><g class="w"><circle cx="18" cy="22" r="3"/><circle cx="80" cy="56" r="4"/><circle cx="82" cy="16" r="2"/></g><path class="l" d="M10 62l12-6M78 72l12-4"/>',
+"Classics":'<path class="w" d="M22 14h56v7H22zM26 23h9v40h-9zM45 23h10v40H45zM65 23h9v40h-9zM18 65h64v7H18z"/><path class="g" d="M20 13L50 1l30 12Z"/>',
+"Modern fiction":'<circle class="g" cx="50" cy="34" r="22"/><path class="d" d="M0 50h100v30H0z"/><path class="l" d="M12 56h30M56 62h32M24 70h28"/><path class="w" d="M62 50l10-18v18Z"/>',
+"Nonfiction":'<circle class="d" cx="50" cy="40" r="34"/><circle class="l" cx="50" cy="40" r="26"/><ellipse class="l" cx="50" cy="40" rx="11" ry="26"/><path class="l" d="M24 40h52"/><circle class="g" cx="68" cy="22" r="7"/>',
+"Comics":'<path class="g" d="M50 4l8 20 22-12-8 24 24 6-22 10 14 20-24-7-4 23-12-20-18 16 3-23-25-1 21-13L10 29l26 1-4-23Z"/><path class="w" d="M30 30h40v22H52l-12 11 2-11H30Z"/>',
+"Poetry & drama":'<path class="w" d="M24 18q18-8 34 0v24q-4 20-17 20T24 42Z"/><path class="g" d="M52 34q14-7 28 0v20q-3 17-14 17T52 54Z"/><path class="l" style="stroke:#0008" d="M31 30h6M46 30h6M32 46q9 8 18 0M58 46h5M70 46h5M59 62q7-6 14 0"/>'
+};
+const cover=b=>`<div class="cover s${b.s}" style="--h:${b.h};--lt:${b.lt}%"><b>${esc(b.t)}</b><svg viewBox="0 0 100 80" aria-hidden="true">${art[b.g]||art["Modern fiction"]}</svg><i>${esc(b.a)}</i>${b.img?`<img src="${esc(b.img)}" alt="" loading="lazy" referrerpolicy="no-referrer"${b.ok?' class="ok"':""}>`:""}</div>`;
+const hue=b=>{let h=0;for(const c of b.t)h=(h*31+c.charCodeAt(0))>>>0;b.h=(345+h%24)%360;b.lt=18+(h>>5)%22;b.s=(h>>9)%4};
+const marks=b=>{const m=mine[b.id]||{};return (m.read?'<span class="r" title="Read">✓</span>':"")+(m.want?'<span class="w" title="To read">＋</span>':"")+(m.stars?`<span class="s">${"★".repeat(m.stars)}</span>`:"")};
+
+// Covers: use the dataset's picture, else ask Open Library (slowly, to respect its limits)
+let found={};
+try{found=JSON.parse(localStorage.getItem("wordsmith-covers"))||{}}catch(e){}
+const queue=[];let busy=false;
+function want(tile){if(tile.asked)return;tile.asked=true;queue.push(tile);pump()}
+function setCover(tile,url){
+  tile.b.img=url;
+  const c=tile.querySelector(".cover");c.querySelector("img")?.remove();
+  c.insertAdjacentHTML("beforeend",`<img src="${esc(url)}" alt="" referrerpolicy="no-referrer">`);
+}
+async function pump(){
+  if(busy)return;busy=true;
+  while(queue.length){
+    const tile=queue.pop(),b=tile.b;
+    if(!tile.isConnected){tile.asked=false;continue}
+    let id=found[b.id];
+    if(id===undefined){
+      try{
+        const res=await fetch("https://openlibrary.org/search.json?limit=1&fields=cover_i&title="+encodeURIComponent(b.t)+"&author="+encodeURIComponent(b.a));
+        if(!res.ok)throw 0;
+        id=found[b.id]=(await res.json()).docs[0]?.cover_i||0;
+        try{localStorage.setItem("wordsmith-covers",JSON.stringify(found))}catch(e){}
+      }catch(e){tile.asked=false}
+      await new Promise(f=>setTimeout(f,1100));
+    }
+    if(id)setCover(tile,`https://covers.openlibrary.org/b/id/${id}-M.jpg`);
+  }
+  busy=false;
+}
+const seen=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting)want(x.target)}),{rootMargin:"100px"});
+// image load and error events don't bubble, so listen during capture
+document.addEventListener("load",e=>{
+  if(e.target.tagName!=="IMG")return;
+  e.target.classList.add("ok");const t=e.target.closest(".book");if(t)t.b.ok=true;
+},true);
+document.addEventListener("error",e=>{
+  if(e.target.tagName!=="IMG")return;
+  const t=e.target.closest(".book");e.target.remove();
+  if(t){t.b.img="";seen.observe(t)}
+},true);
+
+const tiles=new Map();
+function tile(b){
+  let e=tiles.get(b.id);
+  if(!e){
+    e=document.createElement("button");
+    e.className="book";e.setAttribute("aria-label",`${b.t} by ${b.a}`);
+    e.innerHTML=cover(b)+`<span class="name">${esc(b.t)}</span><span class="by">${esc(b.a)}</span><div class="marks">${marks(b)}</div>`;
+    if(!b.img)seen.observe(e);
+    e.b=b;tiles.set(b.id,e);
+  }
+  return e;
+}
+let list=[],shown=0;
+function more(){
+  const next=list.slice(shown,shown+120);shown+=next.length;
+  $("grid").append(...next.map(tile));
+  $("more").hidden=shown>=list.length;
+}
+const fit=()=>document.documentElement.style.setProperty("--top",document.querySelector("header").offsetHeight+"px");
+new ResizeObserver(fit).observe(document.querySelector("header"));
+function render(){
+  hide();
+  // after a new search or filter, start again from the first book
+  const start=$("grid").getBoundingClientRect().top+scrollY-$("filters").offsetHeight-document.querySelector("header").offsetHeight;
+  if(scrollY>start)scrollTo(0,Math.max(0,start));
+  const q=$("q").value.trim().toLowerCase(),g=$("genre").value,[lo,hi]=($("era").value||"-9999,9999").split(",").map(Number),s=$("sort").value;
+  const stars=b=>mine[b.id]?.stars||0;
+  const cmp={fame:(a,b)=>a.rank-b.rank,title:(a,b)=>a.t.localeCompare(b.t),author:(a,b)=>a.a.localeCompare(b.a),old:(a,b)=>a.y-b.y,new:(a,b)=>b.y-a.y,rated:(a,b)=>b.r-a.r||a.rank-b.rank,mine:(a,b)=>stars(b)-stars(a)||a.rank-b.rank}[s];
+  list=books.filter(b=>(view==="all"||mine[b.id]?.[view])&&(!g||b.g===g)&&(!$("era").value||(b.y!==0&&b.y>=lo&&b.y<=hi))&&(b.t+" "+b.a).toLowerCase().includes(q)).sort(cmp);
+  shown=0;$("grid").replaceChildren();
+  if(list.length)more();
+  else $("more").hidden=true,$("grid").innerHTML=`<p class="empty">${view==="all"?"No books match. Try a different search or filter.":"Nothing here yet. Hover over a book and mark it."}</p>`;
+}
+
+const pop=$("pop");let cur=null,openT,closeT;
+let sums={};
+try{sums=JSON.parse(localStorage.getItem("wordsmith-sums"))||{}}catch(e){}
+const plain=x=>x.toLowerCase().normalize("NFKD").replace(/\(.*?\)/g,"").split(":")[0].replace(/[^a-z0-9]/g,"");
+const short=x=>{
+  x=x.replace(/\r/g,"").split(/\n-{3,}|\(\[source|\[\d+\]:/i)[0].replace(/\[([^\]]*)\](\([^)]*\)|\[\d+\])/g,"$1").replace(/[*_#]/g,"").replace(/\s+/g," ").trim();
+  return x.length>320?x.slice(0,320).replace(/\s+\S*$/,"")+"…":x;
+};
+const json=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});
+async function lookup(b){
+  const last=b.a.split(" ").pop().toLowerCase();
+  const w=await json("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&prop=extracts&exintro=1&explaintext=1&exlimit=5&gsrsearch="+encodeURIComponent(b.t+" "+b.a));
+  const hit=Object.values(w.query?.pages||{}).sort((x,y)=>x.index-y.index).find(p=>plain(p.title)===plain(b.t)&&(p.extract||"").toLowerCase().includes(last));
+  if(hit)return{text:short(hit.extract),from:"Wikipedia"};
+  const o=await json("https://openlibrary.org/search.json?limit=1&fields=key&title="+encodeURIComponent(b.t)+"&author="+encodeURIComponent(b.a));
+  if(o.docs[0]){
+    const d=(await json("https://openlibrary.org"+o.docs[0].key+".json")).description;
+    if(d)return{text:short(d.value||d),from:"Open Library"};
+  }
+  return{text:"No summary found for this book.",from:""};
+}
+async function summary(b){
+  let x=sums[b.id];
+  if(!x){
+    try{
+      x=sums[b.id]=await lookup(b);
+      try{localStorage.setItem("wordsmith-sums",JSON.stringify(sums))}catch(e){}
+    }catch(e){x={text:"Summary needs an internet connection. Try again in a moment.",from:""}}
+  }
+  if(!cur||cur.b!==b)return;
+  const el=pop.querySelector(".sum");
+  el.innerHTML=esc(x.text)+(x.from?`<small>From ${x.from}</small>`:"");
+  // the pop-up may have grown, so keep it on the screen
+  pop.style.top=Math.max(8,Math.min(parseFloat(pop.style.top)||8,innerHeight-pop.offsetHeight-8))+"px";
+}
+function fill(){
+  const b=cur.b,m=mine[b.id]||{};
+  pop.innerHTML=cover(b)+`<h2>${esc(b.t)}</h2><p>${esc(b.a)} · ${yr(b.y)} · ${b.g}</p>${b.series?`<p>${esc(b.series)}</p>`:""}${b.r?`<p>Goodreads average ${b.r.toFixed(2)} ★</p>`:""}
+  <p class="sum">Loading summary…</p>
+  <div class="acts">${[["read","✓ Read"],["want","＋ To read"]].map(([k,l])=>`<button data-k="${k}" aria-pressed="${!!m[k]}">${l}</button>`).join("")}</div>
+  <div class="stars">${[1,2,3,4,5].map(n=>`<button data-n="${n}" class="${n<=(m.stars||0)?"on":""}" aria-label="Rate ${n} of 5">★</button>`).join("")}</div>`;
+  const hd=b.img?b.img.replace(/(books\/\d+)m\//,"$1l/").replace(/-M\.jpg$/,"-L.jpg"):"";
+  if(hd&&hd!==b.img)pop.querySelector(".cover").insertAdjacentHTML("beforeend",`<img src="${esc(hd)}" alt="" referrerpolicy="no-referrer">`);
+  summary(b);
+}
+function show(tile){
+  clearTimeout(closeT);if(cur===tile)return;cur=tile;
+  pop.classList.add("reset");pop.classList.remove("on");fill();
+  const r=tile.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;
+  pop.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,document.documentElement.clientWidth-w-8))+"px";
+  pop.style.top=Math.max(8,Math.min(r.top+r.height/2-h/2,innerHeight-h-8))+"px";
+  // remember where the book is, so the pop-up grows from it and shrinks back into it
+  pop.style.setProperty("--dx",r.left+r.width/2-(parseFloat(pop.style.left)+w/2)+"px");
+  pop.style.setProperty("--dy",r.top+r.height/2-(parseFloat(pop.style.top)+h/2)+"px");
+  pop.style.setProperty("--s",r.width/w);
+  pop.offsetWidth;pop.classList.remove("reset");pop.offsetWidth;pop.classList.add("on");
+}
+function hide(){clearTimeout(openT);pop.classList.remove("on");cur=null}
+const later=()=>{clearTimeout(openT);clearTimeout(closeT);closeT=setTimeout(hide,250)};
+$("grid").addEventListener("pointerover",e=>{
+  const t=e.target.closest(".book");if(!t||e.pointerType==="touch")return;
+  clearTimeout(openT);clearTimeout(closeT);openT=setTimeout(()=>show(t),280);
+});
+$("grid").addEventListener("pointerout",e=>{const t=e.target.closest(".book");if(t&&!t.contains(e.relatedTarget))later()});
+$("grid").addEventListener("click",e=>{const t=e.target.closest(".book");if(t)show(t)});
+pop.addEventListener("pointerenter",()=>clearTimeout(closeT));
+pop.addEventListener("pointerleave",e=>{if(e.pointerType!=="touch")later()});
+pop.addEventListener("click",e=>{
+  const btn=e.target.closest("button");if(!btn||!cur)return;
+  e.stopPropagation();
+  const id=cur.b.id,m=mine[id]||(mine[id]={});
+  if(btn.dataset.k){const k=btn.dataset.k;m[k]=!m[k];if(k==="read"&&m.read)m.want=false}
+  else{const n=+btn.dataset.n;m.stars=m.stars===n?0:n;if(m.stars){m.read=true;m.want=false}}
+  save();cur.querySelector(".marks").innerHTML=marks(cur.b);fill();
+});
+document.addEventListener("click",e=>{if(!e.target.closest(".book,#pop"))hide()});
+addEventListener("keydown",e=>{if(e.key==="Escape")hide()});
+addEventListener("scroll",()=>{if(cur)hide()},{passive:true});
+$("tabs").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;view=b.dataset.v;
+  for(const x of $("tabs").children)x.setAttribute("aria-pressed",x===b);
+  render();
+});
+$("q").addEventListener("input",render);
+for(const i of ["genre","era","sort"])$(i).addEventListener("change",render);
+new IntersectionObserver(es=>{if(es[0].isIntersecting&&shown<list.length)more()},{rootMargin:"600px"}).observe($("more"));
+fetch("books.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(rows=>{
+  books=rows.map(([t,a,y,g,r,series,img],rank)=>{const b={id:t+"|"+a,t,a,y,g,r,series,img,rank};hue(b);return b});
+  [...new Set(books.map(b=>b.g))].sort().forEach(g=>$("genre").add(new Option(g,g)));
+  render();
+}).catch(()=>{$("grid").innerHTML='<p class="empty">The book list did not load. Reload the page to try again.</p>'});
+</script>
+</body>
+</html>
