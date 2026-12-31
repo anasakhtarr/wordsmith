@@ -103,6 +103,17 @@ footer{color:var(--mute);font-size:12px;padding-bottom:40px}footer a{color:inher
 .stars{display:flex;justify-content:center;margin-top:6px}
 .stars button{background:none;border:0;font-size:24px;padding:0 4px;color:var(--line)}
 .stars button.on{color:var(--accent)}
+.pick{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px 14px;font:inherit;cursor:pointer}
+#sheet{position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+#sheet div{width:100%;max-width:480px;max-height:75vh;overflow:auto;background:#1a0809;border-radius:16px 16px 0 0;padding:6px 12px 16px;animation:up .35s ease}
+#sheet button{display:flex;align-items:center;gap:10px;width:100%;margin-top:6px;padding:11px 12px;background:#120506;color:var(--ink);border:1px solid #3a161b;border-radius:10px;font:15px Helvetica,Arial,sans-serif;text-align:left;cursor:pointer;animation:in .4s ease both}
+#sheet button[aria-pressed=true]{background:#7d1420;border-color:var(--accent)}
+#sheet .st{font-size:20px}
+#sheet [aria-pressed=true] .st{animation:wig 1.2s ease-in-out infinite}
+@keyframes up{from{transform:translateY(100%)}}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+@keyframes wig{25%{transform:rotate(-14deg) scale(1.2)}75%{transform:rotate(14deg) scale(1.2)}}
 </style>
 <div id="pop" role="dialog" aria-label="Book details"></div>
 
@@ -299,6 +310,36 @@ fetch("books.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(rows=>{
   [...new Set(books.map(b=>b.g))].sort().forEach(g=>$("genre").add(new Option(g,g)));
   render();
 }).catch(()=>{$("grid").innerHTML='<p class="empty">The book list did not load. Reload the page to try again.</p>'});
+
+// red and black menus in place of the phone's grey ones
+(()=>{
+  const stickers={genre:{"":"📚","Children's":"🧸","Classics":"🏛️","Comics":"💥","Crime & thriller":"🔍","Fantasy":"🐉","Horror":"👻","Modern fiction":"☕","Nonfiction":"🌍","Poetry & drama":"🎭","Romance":"🌹","Science fiction":"🚀","Young adult":"⚡"},
+    era:{"":"⏳","-9999,1699":"🏰","1700,1799":"🕯️","1800,1899":"🎩","1900,1949":"📻","1950,1999":"📼","2000,9999":"📱"},
+    sort:{fame:"🔥",title:"🔤",author:"✍️",rated:"🏆",old:"📜",new:"✨",mine:"⭐"}};
+  const sheet=document.createElement("div");sheet.id="sheet";sheet.hidden=true;document.body.append(sheet);
+  const close=()=>{sheet.hidden=true;document.body.style.overflow=""};
+  sheet.addEventListener("click",e=>{e.stopPropagation();if(e.target===sheet)close()});
+  for(const id of ["genre","era","sort"]){
+    const sel=document.getElementById(id),btn=document.createElement("button");
+    btn.type="button";btn.className="pick";
+    const label=()=>btn.textContent=(sel.selectedOptions[0]?.textContent||"")+" ▾";
+    sel.style.display="none";sel.after(btn);label();
+    sel.addEventListener("change",label);
+    btn.addEventListener("click",e=>{
+      e.stopPropagation();
+      const list=document.createElement("div");
+      [...sel.options].forEach((o,i)=>{
+        const b=document.createElement("button");b.type="button";
+        b.style.animationDelay=i*35+"ms";b.setAttribute("aria-pressed",o.selected);
+        b.innerHTML='<span class="st" aria-hidden="true"></span><span></span>';
+        b.firstChild.textContent=stickers[id][o.value]||"📖";b.lastChild.textContent=o.textContent;
+        b.onclick=()=>{sel.value=o.value;close();sel.dispatchEvent(new Event("change"))};
+        list.append(b);
+      });
+      sheet.replaceChildren(list);sheet.hidden=false;document.body.style.overflow="hidden";
+    });
+  }
+})();
 </script>
 </body>
 </html>
